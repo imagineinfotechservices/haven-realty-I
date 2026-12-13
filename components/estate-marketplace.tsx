@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { CSSProperties } from "react"
-import { useRouter } from "next/navigation"
+import Link from "next/link"
 import {
   ArrowDownUp,
   ArrowRight,
@@ -19,7 +19,6 @@ import {
   Heart,
   Home,
   House,
-  Info,
   MapPin,
   Menu,
   Mic,
@@ -29,16 +28,21 @@ import {
   SlidersHorizontal,
   Sofa,
   Sparkles,
-  ThumbsDown,
-  ThumbsUp,
-  TrendingUp,
   UserRound,
   UsersRound,
   X,
 } from "lucide-react"
 import SiteFooter from "@/components/site-footer"
-import { properties, PROPERTY_TYPES } from "@/lib/properties"
+import {
+  getCanonicalCitySearch,
+  getPostalCodeLocation,
+  marketSuggestionPercentages,
+  properties,
+  PROPERTY_TYPES,
+  postalCodesByLocality,
+} from "@/lib/properties"
 import type { Property } from "@/lib/properties"
+import { getMarketInsights } from "@/lib/market-insights"
 
 type LocationSuggestion = {
   label: string
@@ -110,8 +114,11 @@ function getNearbySuggestions(result: GeocodingResult): LocationSuggestion[] {
 
 const popularLocations: LocationSuggestion[] = [
   { label: "Bengaluru", detail: "Karnataka", searchTerm: "Bengaluru", kind: "City" },
-  { label: "Berhampur", detail: "Odisha", searchTerm: "Berhampur", kind: "City" },
+  { label: "Berhampur", detail: "Ganjam, Odisha", searchTerm: "Berhampur", kind: "City" },
   { label: "Ankuli", detail: "Berhampur, Odisha", searchTerm: "Ankuli, Berhampur", kind: "Locality" },
+  { label: "Gopalpur", detail: "Ganjam, Odisha", searchTerm: "Gopalpur", kind: "Nearby city" },
+  { label: "Chatrapur", detail: "Ganjam, Odisha", searchTerm: "Chatrapur", kind: "Nearby city" },
+  { label: "Hinjilicut", detail: "Ganjam, Odisha", searchTerm: "Hinjilicut", kind: "Nearby city" },
   { label: "Indiranagar", detail: "Bengaluru, Karnataka", searchTerm: "Indiranagar, Bengaluru", kind: "Locality" },
   { label: "Koramangala", detail: "Bengaluru, Karnataka", searchTerm: "Koramangala, Bengaluru", kind: "Locality" },
   { label: "Whitefield", detail: "Bengaluru, Karnataka", searchTerm: "Whitefield, Bengaluru", kind: "Locality" },
@@ -119,55 +126,36 @@ const popularLocations: LocationSuggestion[] = [
   { label: "Goa", detail: "India", searchTerm: "Goa", kind: "City" },
   { label: "Mumbai", detail: "Maharashtra", searchTerm: "Mumbai", kind: "City" },
   { label: "Bhubaneswar", detail: "Odisha", searchTerm: "Bhubaneswar", kind: "City" },
-  { label: "560001", detail: "Bengaluru, Karnataka", searchTerm: "560001", kind: "PIN code" },
+  { label: "560038", detail: "Indiranagar, Bengaluru", searchTerm: "560038", kind: "PIN code" },
   { label: "560034", detail: "Koramangala, Bengaluru", searchTerm: "560034", kind: "PIN code" },
-  { label: "500001", detail: "Hyderabad, Telangana", searchTerm: "500001", kind: "PIN code" },
-  { label: "400001", detail: "Mumbai, Maharashtra", searchTerm: "400001", kind: "PIN code" },
+  { label: "500033", detail: "Jubilee Hills, Hyderabad", searchTerm: "500033", kind: "PIN code" },
+  { label: "400076", detail: "Powai, Mumbai", searchTerm: "400076", kind: "PIN code" },
+  { label: "760010", detail: "Ankuli, Berhampur", searchTerm: "760010", kind: "PIN code" },
+  { label: "751024", detail: "Patia, Bhubaneswar", searchTerm: "751024", kind: "PIN code" },
 ]
-
 const categories = ["All properties", ...PROPERTY_TYPES]
-
-const topGainers = [
-  { area: "Patia", type: "Apartments", growth: "+8.4%", period: "this quarter", tone: "copper" },
-  { area: "Kalinganagar", type: "Residential plots", growth: "+6.7%", period: "this quarter", tone: "green" },
-  { area: "Chandrasekharpur", type: "Family homes", growth: "+5.9%", period: "this quarter", tone: "blue" },
-]
-
-const demandCategories = [
-  {
-    name: "Apartment",
-    description: "Most searched localities for Flat/Apartment",
-    localities: [
-      { name: "Patia", searches: 12 },
-      { name: "Sundarpada", searches: 5 },
-      { name: "Chandrasekharpur", searches: 5 },
-      { name: "Cuttack Puri Road", searches: 5 },
-      { name: "Tankapani Road", searches: 4 },
-    ],
+const marketTypeLabels: Record<(typeof PROPERTY_TYPES)[number], { title: string; subtitle: string }> = {
+  "Residential Plots": {
+    title: "Plots",
+    subtitle: "Listed localities for residential plots",
   },
-  {
-    name: "Plots",
-    description: "Most searched localities for plots",
-    localities: [
-      { name: "Patia", searches: 6 },
-      { name: "Cuttack Puri Road", searches: 4 },
-      { name: "Tankapani Road", searches: 3 },
-      { name: "Sundarpada", searches: 3 },
-      { name: "Kalinganagar", searches: 3 },
-    ],
+  "Apartments / Flats": {
+    title: "Apartment",
+    subtitle: "Listed localities for Flats / Apartments",
   },
-  {
-    name: "Builder Floor",
-    description: "Most searched localities for builder floors",
-    localities: [
-      { name: "Patia", searches: 8 },
-      { name: "Sundarpada", searches: 6 },
-      { name: "Hanspal", searches: 4 },
-      { name: "Tankapani Road", searches: 3 },
-      { name: "Cuttack Puri Road", searches: 3 },
-    ],
+  "Independent Houses": {
+    title: "Independent Houses",
+    subtitle: "Listed localities for independent homes",
   },
-]
+  "Commercial Properties": {
+    title: "Commercial Properties",
+    subtitle: "Listed localities for commercial spaces",
+  },
+  Villas: {
+    title: "Villas",
+    subtitle: "Listed localities for villas",
+  },
+}
 
 function Brand() {
   return (
@@ -186,22 +174,20 @@ function PropertyCard({
   property,
   saved,
   onSave,
-  onOpen,
 }: {
   property: Property
   saved: boolean
   onSave: () => void
-  onOpen: () => void
 }) {
   return (
     <article className="property-card">
-      <button
+      <Link
+        href={`/properties/${property.id}`}
         className="photo-button"
-        onClick={onOpen}
-        aria-label={`View ${property.title}`}
+        aria-label={`View details for ${property.title}`}
       >
         <img src={property.imagePath} alt={property.title} />
-      </button>
+      </Link>
 
       <button
         className={`save-button ${saved ? "is-saved" : ""}`}
@@ -211,7 +197,7 @@ function PropertyCard({
         <Heart size={18} fill={saved ? "currentColor" : "none"} />
       </button>
 
-      <button className="card-info" onClick={onOpen}>
+      <Link className="card-info" href={`/properties/${property.id}`}>
         <div className="card-title-line">
           <h3>{property.title}</h3>
           <span className="card-type">{property.type}</span>
@@ -224,32 +210,27 @@ function PropertyCard({
 
         <div className="card-bottom">
           <div className="property-specs">
-            {property.bedrooms > 0 && (
-              <span>
-                <BedDouble size={15} />
-                {property.bedrooms} beds
-              </span>
-            )}
+            {property.bedrooms > 0 && <span>
+              <BedDouble size={15} />
+              {property.bedrooms} beds
+            </span>}
 
-            {property.bathrooms > 0 && (
-              <span>
-                <Sofa size={15} />
-                {property.bathrooms} baths
-              </span>
-            )}
+            {property.bathrooms > 0 && <span>
+              <Sofa size={15} />
+              {property.bathrooms} baths
+            </span>}
 
             <span>{property.size}</span>
           </div>
 
           <strong>{property.price}</strong>
         </div>
-      </button>
+      </Link>
     </article>
   )
 }
 
 export default function EstateMarketplace() {
-  const router = useRouter()
   const [mode, setMode] = useState<"All" | "Buy" | "Rent">("All")
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("All properties")
@@ -273,14 +254,34 @@ export default function EstateMarketplace() {
   const [locating, setLocating] = useState(false)
   const lastGeocodingRequest = useRef(0)
   const [searchTab, setSearchTab] = useState("All")
-  const [propertyType, setPropertyType] = useState("All properties")
-  const [demandFeedback, setDemandFeedback] = useState<"yes" | "no" | null>(null)
+  const [visibleInsightLocations, setVisibleInsightLocations] = useState(5)
   const [openNavMenu, setOpenNavMenu] = useState<string | null>(null)
+  const marketInsights = useMemo(() => getMarketInsights(query, city), [query, city])
+  const marketTypeSuggestions = useMemo(() => PROPERTY_TYPES.map((type) => {
+    const locations = marketInsights.locations
+      .filter((location) => location.counts[type] > 0)
+      .sort((first, second) =>
+        (marketSuggestionPercentages[type]?.[second.locality] ?? 0) -
+        (marketSuggestionPercentages[type]?.[first.locality] ?? 0) ||
+        second.counts[type] - first.counts[type] ||
+        first.locality.localeCompare(second.locality),
+      )
+    return { type, locations }
+  }), [marketInsights.location, marketInsights.locations])
+  const hasMoreInsightLocations = marketTypeSuggestions.some(
+    ({ locations }) => locations.length > visibleInsightLocations,
+  )
 
   useEffect(() => {
     const savedLocation = window.localStorage.getItem("haven-location")
+    const savedSearch = window.localStorage.getItem("haven-location-search")
     if (savedLocation) setCity(savedLocation)
+    if (savedSearch) setQuery(savedSearch)
   }, [])
+
+  useEffect(() => {
+    setVisibleInsightLocations(5)
+  }, [marketInsights.location])
 
   useEffect(() => {
     const search = locationSearch.trim()
@@ -336,9 +337,11 @@ export default function EstateMarketplace() {
             return {
               label,
               detail,
-              searchTerm: [place, cityName].filter((part, index, parts): part is string =>
-                Boolean(part) && parts.indexOf(part) === index,
-              ).join(", "),
+              searchTerm: address?.postcode && /^\d{3,6}$/.test(search)
+                ? address.postcode
+                : [place, cityName].filter((part, index, parts): part is string =>
+                    Boolean(part) && parts.indexOf(part) === index,
+                  ).join(", "),
               kind: result.type.replaceAll("_", " "),
             }
           }),
@@ -381,11 +384,20 @@ export default function EstateMarketplace() {
   const selectLocation = (location: LocationSuggestion) => {
     setCity(location.label)
     setQuery(location.searchTerm)
+    setMode("All")
+    setSearchTab("All")
+    setCategory("All properties")
+    setMaxPrice("Any price")
+    setPriceSort("featured")
+    setShowSaved(false)
     window.localStorage.setItem("haven-location", location.label)
     window.localStorage.setItem("haven-location-search", location.searchTerm)
     setLocationOpen(false)
     setLocationSearch("")
     setLocationError("")
+    window.requestAnimationFrame(() => {
+      document.getElementById("listings")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    })
   }
 
   const useCurrentLocation = () => {
@@ -429,12 +441,21 @@ export default function EstateMarketplace() {
             address?.city ??
             address?.postcode
           const cityName = address?.city ?? address?.town ?? address?.village ?? address?.state
-          const label = [street, locality, cityName]
-            .filter((part, index, parts): part is string => Boolean(part) && parts.indexOf(part) === index)
-            .join(", ") || result.display_name
-          const searchTerm = [locality, cityName]
-            .filter((part, index, parts): part is string => Boolean(part) && parts.indexOf(part) === index)
-            .join(", ") || label
+          const localityMatch = locality && properties.some((property) =>
+            property.locality.toLowerCase() === locality.toLowerCase(),
+          )
+          const citySearch = cityName ? getCanonicalCitySearch(cityName) ?? cityName : ""
+          const cityMatch = citySearch && properties.some((property) =>
+            property.city.toLowerCase() === citySearch.toLowerCase(),
+          )
+          const label = localityMatch ? locality : cityMatch ? citySearch : address?.postcode ?? cityName ?? "Current location"
+          const searchTerm = localityMatch
+            ? locality
+            : cityMatch
+              ? citySearch
+              : address?.postcode && getPostalCodeLocation(address.postcode)
+                ? address.postcode
+                : ""
           selectLocation({
             label,
             detail: [address?.postcode, address?.state]
@@ -515,24 +536,60 @@ export default function EstateMarketplace() {
 
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase()
+    const terms = search.split(/[\s,]+/).filter(Boolean)
+    const postalLocation = getPostalCodeLocation(search)
+    const cities = [...new Set(properties.map((property) => property.city))]
+    const cityAnchor = postalLocation?.city ?? getCanonicalCitySearch(search) ?? cities.find((name) =>
+      terms.some((term) => term.length >= 3 && name.toLowerCase().includes(term)),
+    )
+    const localityAnchor = postalLocation?.locality ?? properties
+      .map((property) => property.locality)
+      .filter((name, index, localities) => localities.indexOf(name) === index)
+      .sort((first, second) => second.length - first.length)
+      .find((name) => search.includes(name.toLowerCase()))
+    const localityProperty = localityAnchor
+      ? properties.find((property) => property.locality === localityAnchor)
+      : undefined
+
     return properties
-      .filter((property) => {
-        const location = `${property.city} ${property.locality} ${property.area}`.toLowerCase()
-        return (
-          (showSaved ? saved.includes(property.id) : true) &&
-          (mode === "All" || (mode === "Rent" ? property.rent === true : property.rent !== true)) &&
-          (!search || search.split(/[\s,]+/).filter(Boolean).every((term) => location.includes(term))) &&
-          (category === "All properties" || property.type === category) &&
-          (propertyType === "All properties" || property.type === propertyType) &&
-          (maxPrice === "Any price" || property.numericPrice <= Number(maxPrice))
-        )
+      .map((property) => {
+        let matchesLocation = true
+        let locationRank = 0
+        if (postalLocation) {
+          matchesLocation = property.city === postalLocation.city ||
+            (postalLocation.city === "Berhampur" && property.region === "Ganjam")
+          locationRank = property.locality === postalLocation.locality ? 0 : property.city === postalLocation.city ? 1 : 2
+        } else if (localityAnchor && localityProperty) {
+          matchesLocation = property.locality === localityAnchor
+        } else if (cityAnchor) {
+          matchesLocation = property.city === cityAnchor ||
+            (cityAnchor === "Berhampur" && property.region === "Ganjam")
+          locationRank = property.city === cityAnchor ? 0 : 1
+        } else if (search) {
+          const location = `${property.city} ${property.region} ${property.locality} ${property.area}`.toLowerCase()
+          const postalCodes = postalCodesByLocality[property.locality] ?? []
+          matchesLocation = terms.every((term) =>
+            location.includes(term) || postalCodes.some((code) => code.includes(term)),
+          )
+        }
+
+        return { property, locationRank, matchesLocation }
       })
+      .filter(({ property, matchesLocation }) =>
+        matchesLocation &&
+        (showSaved ? saved.includes(property.id) : true) &&
+        (mode === "All" || (mode === "Rent" ? property.rent === true : property.rent !== true)) &&
+        (category === "All properties" || property.type === category) &&
+        (maxPrice === "Any price" || property.numericPrice <= Number(maxPrice)),
+      )
       .sort((first, second) => {
-        if (priceSort === "low-high") return first.numericPrice - second.numericPrice
-        if (priceSort === "high-low") return second.numericPrice - first.numericPrice
-        return first.id - second.id
+        if (first.locationRank !== second.locationRank) return first.locationRank - second.locationRank
+        if (priceSort === "low-high") return first.property.numericPrice - second.property.numericPrice
+        if (priceSort === "high-low") return second.property.numericPrice - first.property.numericPrice
+        return first.property.id - second.property.id
       })
-  }, [mode, query, category, propertyType, showSaved, saved, maxPrice, priceSort])
+      .map(({ property }) => property)
+  }, [mode, query, category, showSaved, saved, maxPrice, priceSort])
 
   const toggleSaved = (id: number) => {
     setSaved((current) =>
@@ -700,7 +757,7 @@ export default function EstateMarketplace() {
               <div className="nav-dropdown-menu">
                 <span className="nav-menu-label">FIND A HOME</span>
                 <button type="button" onClick={() => selectMode("Buy")}>Buy a home</button>
-                <button type="button" onClick={() => { setCategory("Apartments"); selectMode("Buy") }}>Apartments</button>
+                <button type="button" onClick={() => { setCategory("Apartments / Flats"); selectMode("Buy") }}>Apartments</button>
                 <button type="button" onClick={() => { setCategory("Villas"); selectMode("Buy") }}>Villas</button>
               </div>
             </div>
@@ -728,7 +785,7 @@ export default function EstateMarketplace() {
               <div className="nav-dropdown-menu">
                 <span className="nav-menu-label">FIND A RENTAL</span>
                 <button type="button" onClick={() => selectMode("Rent")}>Explore rental homes</button>
-                <button type="button" onClick={() => { setCategory("Apartments"); selectMode("Rent") }}>Rental apartments</button>
+                <button type="button" onClick={() => { setCategory("Apartments / Flats"); selectMode("Rent") }}>Rental apartments</button>
               </div>
             </div>
 
@@ -792,8 +849,8 @@ export default function EstateMarketplace() {
               </button>
               <div className="nav-dropdown-menu">
                 <span className="nav-menu-label">LOCAL MARKET</span>
-                <a href="#top-gainers" onClick={() => { setMobileMenu(false); setOpenNavMenu(null) }}>Top gainers</a>
-                <a href="#demand-in-bhubaneswar" onClick={() => { setMobileMenu(false); setOpenNavMenu(null) }}>Buyer demand</a>
+                <a href="#top-gainers" onClick={() => { setMobileMenu(false); setOpenNavMenu(null) }}>Neighborhood listings</a>
+                <a href="#listings" onClick={() => { setMobileMenu(false); setOpenNavMenu(null) }}>Property catalog</a>
               </div>
             </div>
 
@@ -852,14 +909,22 @@ export default function EstateMarketplace() {
 
         <div className="search-panel">
           <div className="search-tabs">
-            {["All", "Buy", "Rent", "New Launch", "Commercial", "Plots/Land", "Projects"].map((tab) => (
+            {["Buy", "Rent", "New Launch", "Commercial", "Plots/Land", "Projects"].map((tab) => (
               <button
                 key={tab}
                 className={searchTab === tab ? "selected" : ""}
                 onClick={() => {
                   setSearchTab(tab)
-                  if (tab === "All" || tab === "Buy" || tab === "Rent") {
+                  if (tab === "Buy" || tab === "Rent") {
                     setMode(tab)
+                    setShowSaved(false)
+                  } else if (tab === "Commercial") {
+                    setCategory("Commercial Properties")
+                    setMode("All")
+                    setShowSaved(false)
+                  } else if (tab === "Plots/Land") {
+                    setCategory("Residential Plots")
+                    setMode("All")
                     setShowSaved(false)
                   }
                 }}
@@ -877,11 +942,10 @@ export default function EstateMarketplace() {
             <label className="property-type-select">
               <span className="sr-only">Property category</span>
               <select
-                value={propertyType}
-                onChange={(e) => setPropertyType(e.target.value)}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
               >
-                <option>All properties</option>
-                {PROPERTY_TYPES.map((type) => <option key={type}>{type}</option>)}
+                {categories.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
               <ChevronDown size={16} />
             </label>
@@ -894,14 +958,19 @@ export default function EstateMarketplace() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='Search city, locality or area'
+                placeholder='Search "Hyderabad"'
               />
               {query && (
                 <button
                   className="location-clear"
                   type="button"
                   aria-label="Clear search"
-                  onClick={() => setQuery("")}
+                  onClick={() => {
+                    setQuery("")
+                        setCity("Bengaluru")
+                        window.localStorage.removeItem("haven-location")
+                        window.localStorage.removeItem("haven-location-search")
+                      }}
                 >
                   <X size={15} />
                 </button>
@@ -949,103 +1018,83 @@ export default function EstateMarketplace() {
         </div>
       </section>
 
-      <section className="market-insights" aria-label="Bhubaneswar real estate market insights">
+      <section className="market-insights" aria-label={`${marketInsights.location} property market catalog`}>
         <div className="insights-heading">
           <div>
             <span className="section-kicker">A CLOSER LOOK AT THE MARKET</span>
             <h2>Where the market is moving</h2>
-            <p>Example market snapshots for Bhubaneswar. Trends are illustrative, not live data.</p>
+            <p>Explore the available property catalog by neighborhood and property type.</p>
           </div>
-          <span className="insights-city"><MapPin size={14} /> Bhubaneswar</span>
+          <span className="insights-city"><MapPin size={14} /> {marketInsights.location}</span>
         </div>
 
-        <section className="gainers-panel" id="top-gainers" aria-labelledby="gainers-title">
-          <div className="insight-title-row">
-            <div>
-              <span className="insight-overline">AREA SPOTLIGHT</span>
-              <h3 id="gainers-title">Top gainers</h3>
-            </div>
-            <span className="insight-period"><TrendingUp size={15} /> Quarterly growth</span>
-          </div>
-          <div className="gainer-grid">
-            {topGainers.map((gainer, index) => (
-              <article className={`gainer-card gainer-${gainer.tone}`} key={gainer.area}>
-                <span className="gainer-rank">0{index + 1}</span>
-                <span className="gainer-type">{gainer.type}</span>
-                <h4>{gainer.area}</h4>
-                <div className="gainer-growth">
-                  <strong>{gainer.growth}</strong>
-                  <span>{gainer.period}</span>
-                </div>
-                <div className="gainer-sparkline" aria-hidden="true">
-                  <span /><span /><span /><span /><span /><span /><span />
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="demand-panel" id="demand-in-bhubaneswar" aria-labelledby="demand-title">
+        <section className="demand-panel" id="top-gainers" aria-labelledby="demand-title">
           <div className="insight-title-row demand-title-row">
             <div>
-              <div className="demand-title">
-                <h3 id="demand-title">Demand in Bhubaneswar</h3>
-                <Info size={17} aria-label="Illustrative search interest data" />
-              </div>
-              <p>Where home seekers are searching most <span>· Example search interest</span></p>
+              <span className="insight-overline">CATALOG INVENTORY</span>
+              <h3 id="demand-title">Property listings in {marketInsights.location}</h3>
+              <p>Available listings by property type · Catalog inventory, not live market demand</p>
             </div>
-            <button
-              className="demand-next"
-              type="button"
-              aria-label="Scroll to more property types"
-              onClick={() => document.getElementById("demand-cards")?.scrollBy({ left: 340, behavior: "smooth" })}
-            >
-              <ArrowRight size={18} />
-            </button>
           </div>
-
-          <div className="demand-carousel" id="demand-cards">
-            {demandCategories.map((category) => (
-              <article className="demand-card" key={category.name}>
-                <h4>{category.name}</h4>
-                <p>{category.description}</p>
-                <ol>
-                  {category.localities.map((locality, index) => (
-                    <li key={locality.name}>
-                      <div className="demand-locality">
-                        <span className="demand-rank">#{index + 1}</span>
-                        <span className="demand-name">{locality.name}</span>
-                        <span className="demand-percent">{locality.searches}%</span>
-                      </div>
-                      <span className="demand-bar" style={{ "--demand-width": `${Math.max(9, locality.searches / 12 * 100)}%` } as CSSProperties} />
-                    </li>
-                  ))}
-                </ol>
-                <span className="demand-card-foot">Search interest by locality</span>
-              </article>
-            ))}
-          </div>
-
-          <div className="demand-feedback" aria-live="polite">
-            <span>Is this helpful?</span>
+          {marketTypeSuggestions.some(({ locations }) => locations.length > 0) ? (
+            <div className="market-type-grid">
+              {marketTypeSuggestions.filter(({ locations }) => locations.length > 0).map(({ type, locations }) => {
+                const typeLabel = marketTypeLabels[type]
+                return (
+                  <article className="market-type-card" key={type}>
+                    <h4>{typeLabel.title}</h4>
+                    <p>{typeLabel.subtitle}</p>
+                    <ol>
+                      {locations.slice(0, visibleInsightLocations).map((location, index) => {
+                        const percentage = marketSuggestionPercentages[type]?.[location.locality] ?? 0
+                        const barWidth = Math.max(0, Math.min(100, percentage))
+                        return (
+                          <li key={`${location.city}-${location.locality}`}>
+                            <button
+                              type="button"
+                              className="market-locality-suggestion"
+                              onClick={() => {
+                                selectLocation({
+                                  label: location.locality,
+                                  detail: `${location.city}, ${marketInsights.city}`,
+                                  searchTerm: location.locality,
+                                  kind: "Locality",
+                                })
+                                setCategory(type)
+                              }}
+                            >
+                              <span className="market-suggestion-rank">#{index + 1}</span>
+                              <span className="market-suggestion-name">{location.locality}</span>
+                              <span className="market-suggestion-count">{percentage}%</span>
+                              <span
+                                className="market-suggestion-bar"
+                                style={{ "--inventory-width": `${barWidth}%` } as CSSProperties}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                    <span className="market-type-foot">
+                      Editable suggestions in <code>lib/properties.ts</code>
+                    </span>
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="market-empty">No catalog listings are available for this location yet.</p>
+          )}
+          {hasMoreInsightLocations && (
             <button
               type="button"
-              className={demandFeedback === "yes" ? "feedback-selected" : ""}
-              aria-pressed={demandFeedback === "yes"}
-              onClick={() => setDemandFeedback("yes")}
+              className="market-show-more"
+              onClick={() => setVisibleInsightLocations((count) => Math.min(count + 5, 15))}
             >
-              Yes <ThumbsUp size={14} />
+              Show more neighborhoods <ArrowRight size={15} />
             </button>
-            <button
-              type="button"
-              className={demandFeedback === "no" ? "feedback-selected" : ""}
-              aria-pressed={demandFeedback === "no"}
-              onClick={() => setDemandFeedback("no")}
-            >
-              No <ThumbsDown size={14} />
-            </button>
-            {demandFeedback && <small>Thanks for your feedback.</small>}
-          </div>
+          )}
         </section>
       </section>
 
@@ -1057,7 +1106,7 @@ export default function EstateMarketplace() {
             <h2>
               {showSaved
                 ? "Your saved homes"
-                : mode !== "Rent"
+                : mode === "Buy"
                   ? "Homes worth coming home to"
                   : "A place to call yours"}
             </h2>
@@ -1065,22 +1114,18 @@ export default function EstateMarketplace() {
             <p>
               {showSaved
                 ? `${visible.length} homes you’ve kept close`
-                : "Good spaces. Good people. Great neighborhoods."}
+                : `${visible.length} available properties${query ? ` matching ${query}` : ""}.`}
             </p>
           </div>
 
           <button
             className="view-all"
             onClick={() => {
-              setQuery("")
               setCategory("All properties")
-              setPropertyType("All properties")
-              setMaxPrice("Any price")
-              setPriceSort("featured")
               setShowSaved(false)
             }}
           >
-            Clear search <ArrowRight size={16} />
+            View all properties <ArrowRight size={16} />
           </button>
         </div>
 
@@ -1111,7 +1156,6 @@ export default function EstateMarketplace() {
                 property={property}
                 saved={saved.includes(property.id)}
                 onSave={() => toggleSaved(property.id)}
-                onOpen={() => router.push(`/properties/${property.id}`)}
               />
             ))}
           </div>
@@ -1135,10 +1179,14 @@ export default function EstateMarketplace() {
               onClick={() => {
                 setQuery("")
                 setCategory("All properties")
-                setPropertyType("All properties")
                 setMaxPrice("Any price")
                 setPriceSort("featured")
+                setMode("All")
+                setSearchTab("All")
                 setShowSaved(false)
+                window.localStorage.removeItem("haven-location")
+                window.localStorage.removeItem("haven-location-search")
+                setCity("Bengaluru")
               }}
             >
               Explore all homes
@@ -1312,6 +1360,7 @@ export default function EstateMarketplace() {
               <option value="Any price">Any price</option>
               <option value="20000000">Under ₹2 Cr</option>
               <option value="30000000">Under ₹3 Cr</option>
+              <option value="50000000">Under ₹5 Cr</option>
             </select>
 
             <label className="filter-label" htmlFor="filter-sort">
@@ -1323,14 +1372,12 @@ export default function EstateMarketplace() {
               value={priceSort}
               onChange={(e) => {
                 const value = e.target.value
-                if (value === "low-high" || value === "high-low" || value === "featured") {
-                  setPriceSort(value)
-                }
+                setPriceSort(value === "low-high" || value === "high-low" ? value : "featured")
               }}
             >
               <option value="featured">Featured</option>
-              <option value="low-high">Price: Low to high</option>
-              <option value="high-low">Price: High to low</option>
+              <option value="low-high">Price: low to high</option>
+              <option value="high-low">Price: high to low</option>
             </select>
 
             <button
@@ -1338,6 +1385,24 @@ export default function EstateMarketplace() {
               onClick={() => setFilterOpen(false)}
             >
               Show {visible.length} homes <ArrowRight size={16} />
+            </button>
+            <button
+              className="filter-clear-button"
+              onClick={() => {
+                setCategory("All properties")
+                setMaxPrice("Any price")
+                setPriceSort("featured")
+                setMode("All")
+                setSearchTab("All")
+                setQuery("")
+                setShowSaved(false)
+                window.localStorage.removeItem("haven-location")
+                window.localStorage.removeItem("haven-location-search")
+                setCity("Bengaluru")
+                setFilterOpen(false)
+              }}
+            >
+              Clear search and filters
             </button>
           </section>
         </div>

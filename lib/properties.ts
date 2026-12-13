@@ -1,271 +1,126 @@
-export const PROPERTY_TYPES = [
-  "Residential Plots",
-  "Apartments / Flats",
-  "Independent Houses",
-  "Commercial Properties",
-  "Villas",
-] as const
+import { properties } from "@/lib/propertiesData"
+import type { PropertyType } from "@/lib/propertiesData"
 
-export type PropertyType = (typeof PROPERTY_TYPES)[number]
+export { properties, PROPERTY_TYPES } from "@/lib/propertiesData"
+export type { Property, PropertyType } from "@/lib/propertiesData"
 
-export type Property = {
-  id: number
-  title: string
-  type: PropertyType
-  price: string
-  numericPrice: number
-  city: string
-  locality: string
-  area: string
-  size: string
-  bedrooms: number
-  bathrooms: number
-  description: string
-  imagePath: string
-  rent?: boolean
+export const marketSuggestionPercentages: Partial<
+  Record<PropertyType, Record<string, number>>
+> = {
+  "Residential Plots": {
+    Ankuli: 6,
+    Lanjipalli: 4,
+    "Gosani Nuagaon": 3,
+    Bhanjanagar: 3,
+    Gopalpur: 3,
+    "Cuttack Puri Road": 6,
+  },
+  "Apartments / Flats": {
+    Ankuli: 12,
+    "Gajapati Nagar": 5,
+    "Engineering School Road": 5,
+    Gopalpur: 5,
+    Buguda: 4,
+    Koramangala: 6,
+    "Jubilee Hills": 4,
+    Powai: 4,
+    Patia: 12,
+  },
+  "Independent Houses": {
+    Ankuli: 8,
+    Hillpatna: 4,
+    Courtpeta: 3,
+    Chatrapur: 4,
+    Whitefield: 5,
+    Chandrasekharpur: 5,
+  },
+  "Commercial Properties": {
+    Ankuli: 8,
+    "Gandhi Nagar": 6,
+    "Aska Road": 3,
+    Chatrapur: 4,
+  },
+  Villas: {
+    Ankuli: 8,
+    Lanjipalli: 6,
+    Digapahandi: 4,
+    Hinjilicut: 3,
+    Indiranagar: 5,
+    Assagao: 8,
+  },
 }
 
-export const properties: Property[] = [
-  {
-    id: 1,
-    title: "Ankuli Garden Plot",
-    type: "Residential Plots",
-    price: "₹24 L",
-    numericPrice: 2400000,
-    city: "Berhampur",
-    locality: "Ankuli",
-    area: "Ankuli",
-    size: "1,200 sq ft",
-    bedrooms: 0,
-    bathrooms: 0,
-    description: "A well-positioned residential plot in Ankuli, close to schools, local shops, and everyday amenities.",
-    imagePath: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 2,
-    title: "Ankuli Residency Flat",
-    type: "Apartments / Flats",
-    price: "₹48 L",
-    numericPrice: 4800000,
-    city: "Berhampur",
-    locality: "Ankuli",
-    area: "Ankuli",
-    size: "1,180 sq ft",
-    bedrooms: 2,
-    bathrooms: 2,
-    description: "A bright two-bedroom apartment with a practical layout in the established Ankuli neighborhood.",
-    imagePath: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 3,
-    title: "Ankuli Family Home",
-    type: "Independent Houses",
-    price: "₹76 L",
-    numericPrice: 7600000,
-    city: "Berhampur",
-    locality: "Ankuli",
-    area: "Ankuli",
-    size: "1,650 sq ft",
-    bedrooms: 3,
-    bathrooms: 2,
-    description: "A comfortable independent home with generous living space and convenient access to the city.",
-    imagePath: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 4,
-    title: "Ankuli Corner Shop",
-    type: "Commercial Properties",
-    price: "₹62 L",
-    numericPrice: 6200000,
-    city: "Berhampur",
-    locality: "Ankuli",
-    area: "Ankuli",
-    size: "900 sq ft",
-    bedrooms: 0,
-    bathrooms: 1,
-    description: "Street-facing commercial space in Ankuli, suitable for a neighborhood business or office.",
-    imagePath: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 5,
-    title: "Ankuli Courtyard Villa",
-    type: "Villas",
-    price: "₹1.35 Cr",
-    numericPrice: 13500000,
-    city: "Berhampur",
-    locality: "Ankuli",
-    area: "Ankuli",
-    size: "2,400 sq ft",
-    bedrooms: 4,
-    bathrooms: 3,
-    description: "A spacious villa with a private courtyard and room for relaxed family living.",
-    imagePath: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 6,
-    title: "Lanjipalli Growth Plot",
-    type: "Residential Plots",
-    price: "₹32 L",
-    numericPrice: 3200000,
-    city: "Berhampur",
-    locality: "Lanjipalli",
-    area: "Lanjipalli",
-    size: "1,500 sq ft",
-    bedrooms: 0,
-    bathrooms: 0,
-    description: "A level residential site in Lanjipalli with convenient road access and nearby amenities.",
-    imagePath: "https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 7,
-    title: "Gajapati Nagar Apartment",
-    type: "Apartments / Flats",
-    price: "₹56 L",
-    numericPrice: 5600000,
-    city: "Berhampur",
-    locality: "Gajapati Nagar",
-    area: "Gajapati Nagar",
-    size: "1,360 sq ft",
-    bedrooms: 3,
-    bathrooms: 2,
-    description: "A welcoming three-bedroom flat near local markets, transport, and community facilities.",
-    imagePath: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 8,
-    title: "Hillpatna Family House",
-    type: "Independent Houses",
-    price: "₹88 L",
-    numericPrice: 8800000,
-    city: "Berhampur",
-    locality: "Hillpatna",
-    area: "Hillpatna",
-    size: "1,900 sq ft",
-    bedrooms: 4,
-    bathrooms: 3,
-    description: "An independent family home in a well-connected part of Berhampur.",
-    imagePath: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 9,
-    title: "City Centre Office",
-    type: "Commercial Properties",
-    price: "₹72 L",
-    numericPrice: 7200000,
-    city: "Berhampur",
-    locality: "Gandhi Nagar",
-    area: "Gandhi Nagar",
-    size: "1,100 sq ft",
-    bedrooms: 0,
-    bathrooms: 1,
-    description: "A flexible commercial unit for an office, studio, or professional practice in Gandhi Nagar.",
-    imagePath: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 10,
-    title: "Lanjipalli Garden Villa",
-    type: "Villas",
-    price: "₹1.6 Cr",
-    numericPrice: 16000000,
-    city: "Berhampur",
-    locality: "Lanjipalli",
-    area: "Lanjipalli",
-    size: "2,800 sq ft",
-    bedrooms: 4,
-    bathrooms: 4,
-    description: "A generous villa with multiple living areas in the peaceful Lanjipalli neighborhood.",
-    imagePath: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 11,
-    title: "The Willow House",
-    type: "Villas",
-    price: "₹2.45 Cr",
-    numericPrice: 24500000,
-    city: "Bengaluru",
-    locality: "Indiranagar",
-    area: "Indiranagar",
-    size: "1,840 sq ft",
-    bedrooms: 3,
-    bathrooms: 3,
-    description: "A considered home with generous natural light, warm finishes, and thoughtful everyday spaces.",
-    imagePath: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 12,
-    title: "Casa Verde",
-    type: "Apartments / Flats",
-    price: "₹1.82 Cr",
-    numericPrice: 18200000,
-    city: "Bengaluru",
-    locality: "Koramangala",
-    area: "Koramangala",
-    size: "1,560 sq ft",
-    bedrooms: 3,
-    bathrooms: 2,
-    description: "A modern apartment with an easy-to-live-in layout in lively Koramangala.",
-    imagePath: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 13,
-    title: "The Glasshouse",
-    type: "Independent Houses",
-    price: "₹3.10 Cr",
-    numericPrice: 31000000,
-    city: "Bengaluru",
-    locality: "Whitefield",
-    area: "Whitefield",
-    size: "2,420 sq ft",
-    bedrooms: 4,
-    bathrooms: 4,
-    description: "A light-filled family home with generous indoor and outdoor living space.",
-    imagePath: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 14,
-    title: "Sunday Morning",
-    type: "Apartments / Flats",
-    price: "₹1.25 L / mo",
-    numericPrice: 125000,
-    city: "Hyderabad",
-    locality: "Jubilee Hills",
-    area: "Jubilee Hills",
-    size: "1,320 sq ft",
-    bedrooms: 2,
-    bathrooms: 2,
-    description: "A comfortable furnished apartment available for rent in Jubilee Hills.",
-    imagePath: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
-    rent: true,
-  },
-  {
-    id: 15,
-    title: "Olive & Oak",
-    type: "Villas",
-    price: "₹4.80 Cr",
-    numericPrice: 48000000,
-    city: "Goa",
-    locality: "Assagao",
-    area: "Assagao",
-    size: "2,760 sq ft",
-    bedrooms: 4,
-    bathrooms: 3,
-    description: "A spacious villa in Assagao with room to unwind and entertain.",
-    imagePath: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=85",
-  },
-  {
-    id: 16,
-    title: "Little Fern",
-    type: "Apartments / Flats",
-    price: "₹85,000 / mo",
-    numericPrice: 85000,
-    city: "Mumbai",
-    locality: "Powai",
-    area: "Powai",
-    size: "1,110 sq ft",
-    bedrooms: 2,
-    bathrooms: 2,
-    description: "A bright rental apartment with a practical layout in Powai.",
-    imagePath: "https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1200&q=85",
-    rent: true,
-  },
-]
+export const postalCodesByLocality: Record<string, string[]> = {
+  Ankuli: ["760010"],
+  Lanjipalli: ["760008"],
+  "Gajapati Nagar": ["760001"],
+  Hillpatna: ["760005"],
+  "Gandhi Nagar": ["760001"],
+  Gopalpur: ["761002"],
+  Chatrapur: ["761020"],
+  Hinjilicut: ["761102"],
+  "Gosani Nuagaon": ["760003"],
+  "Engineering School Road": ["760010"],
+  Courtpeta: ["760001"],
+  "Aska Road": ["760001"],
+  Digapahandi: ["761012"],
+  Bhanjanagar: ["761126"],
+  Buguda: ["761118"],
+  Indiranagar: ["560038"],
+  Koramangala: ["560034"],
+  Whitefield: ["560066"],
+  "Jubilee Hills": ["500033"],
+  Assagao: ["403507"],
+  Powai: ["400076"],
+  Patia: ["751024"],
+  Chandrasekharpur: ["751016"],
+  "Cuttack Puri Road": ["751002"],
+}
+
+export const postalCodeCityPrefixes: Record<string, string> = {
+  "76": "Berhampur",
+  "751": "Bhubaneswar",
+  "560": "Bengaluru",
+  "500": "Hyderabad",
+  "400": "Mumbai",
+  "403": "Goa",
+}
+
+export function getPostalCodeLocation(search: string) {
+  const postalCode = search.match(/\b\d{3,6}\b/)?.[0]
+  if (!postalCode) return undefined
+
+  const locality = Object.entries(postalCodesByLocality).find(([, postalCodes]) =>
+    postalCodes.includes(postalCode),
+  )?.[0]
+  const exactMatch = locality && properties.find((property) => property.locality === locality)
+  if (exactMatch) {
+    return { city: exactMatch.city, region: exactMatch.region, locality: exactMatch.locality }
+  }
+
+  const prefix = Object.keys(postalCodeCityPrefixes)
+    .sort((first, second) => second.length - first.length)
+    .find((item) => postalCode.startsWith(item))
+  const city = prefix && postalCodeCityPrefixes[prefix]
+  const cityMatch = city && properties.find((property) => property.city === city)
+  return cityMatch ? { city: cityMatch.city, region: cityMatch.region } : undefined
+}
+
+export function normalizeLocationText(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+}
+
+export const citySearchAliases: Record<string, string[]> = {
+  Berhampur: ["Brahmapur", "Bramhapur", "Bramhpur", "Berhampore"],
+}
+
+export function getCanonicalCitySearch(search: string) {
+  const normalizedSearch = normalizeLocationText(search)
+  return Object.entries(citySearchAliases).find(([city, aliases]) =>
+    [city, ...aliases].some((name) => {
+      const normalizedName = normalizeLocationText(name)
+      return normalizedSearch.includes(normalizedName) ||
+        (normalizedSearch.length >= 4 && normalizedName.startsWith(normalizedSearch))
+    }),
+  )?.[0]
+}
