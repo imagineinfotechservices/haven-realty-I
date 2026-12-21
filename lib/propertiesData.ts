@@ -288,6 +288,7 @@ export const properties: Property[] = [
     city: "Berhampur", region: "Ganjam", locality: "Ankuli", size: "1,200 sq ft",
     bedrooms: 0, bathrooms: 0, description: "A residential plot in Ankuli, close to schools, local shops, and everyday amenities.",
   }),
+
   property({
     id: 33, title: "Ankuli Garden Plot", type: "Residential Plots", price: "₹24 L", numericPrice: 2400000,
     city: "Berhampur", region: "Ganjam", locality: "Ankuli", size: "1,200 sq ft",
