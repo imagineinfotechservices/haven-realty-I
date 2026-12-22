@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 72" fill="none">
+  <rect width="56" height="56" x="8" y="8" rx="18" fill="#E9EFF0"/>
+  <path d="M22 48V33l9-8v23m0 0V22l10 8v18m0 0V35l9-7v20" stroke="#557985" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="76" y="37" fill="#405F69" font-family="Arial, sans-serif" font-size="15" font-weight="700">NORTHLINE</text>
+  <text x="77" y="55" fill="#7D9297" font-family="Arial, sans-serif" font-size="9" letter-spacing="1.7">DEVELOPERS</text>
+</svg>

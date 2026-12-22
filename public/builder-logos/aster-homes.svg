@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 72" fill="none">
+  <rect width="56" height="56" x="8" y="8" rx="18" fill="#E9EEE8"/>
+  <path d="M36 18 48 31v17H24V31l12-13Z" stroke="#315C43" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 48V36h8v12" stroke="#B97654" stroke-width="3" stroke-linejoin="round"/>
+  <text x="76" y="38" fill="#315C43" font-family="Arial, sans-serif" font-size="21" font-weight="700">ASTER</text>
+  <text x="77" y="55" fill="#7A857B" font-family="Arial, sans-serif" font-size="10" letter-spacing="2">HOMES</text>
+</svg>

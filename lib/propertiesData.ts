@@ -137,6 +137,7 @@ export const properties: Property[] = [
     id: 2, title: "Ankuli Residency Flat", type: "Apartments / Flats", price: "₹48 L", numericPrice: 4800000,
     city: "Berhampur", region: "Ganjam", locality: "Ankuli", size: "1,180 sq ft",
     bedrooms: 2, bathrooms: 2, description: "A bright two-bedroom apartment with a practical layout in Ankuli.",
+    images: ["/apartment-aster.svg"],
   }),
   property({
     id: 3, title: "Ankuli Family Home", type: "Independent Houses", price: "₹76 L", numericPrice: 7600000,
@@ -222,6 +223,7 @@ export const properties: Property[] = [
     id: 19, title: "Gopalpur Beachside Flat", type: "Apartments / Flats", price: "₹52 L", numericPrice: 5200000,
     city: "Gopalpur", region: "Ganjam", locality: "Gopalpur", size: "1,250 sq ft",
     bedrooms: 2, bathrooms: 2, description: "A comfortable two-bedroom apartment with convenient access to Berhampur.",
+    images: ["/apartment-northline.svg"],
   }),
   property({
     id: 20, title: "Chatrapur Family Home", type: "Independent Houses", price: "₹68 L", numericPrice: 6800000,
@@ -247,6 +249,7 @@ export const properties: Property[] = [
     id: 24, title: "Casa Verde", type: "Apartments / Flats", price: "₹1.82 Cr", numericPrice: 18200000,
     city: "Bengaluru", region: "Bengaluru Urban", locality: "Koramangala", size: "1,560 sq ft",
     bedrooms: 3, bathrooms: 2, description: "A modern apartment with an easy-to-live-in layout in Koramangala.",
+    images: ["/apartment-olive-grove.svg"],
   }),
   property({
     id: 25, title: "The Glasshouse", type: "Independent Houses", price: "₹3.10 Cr", numericPrice: 31000000,
@@ -272,6 +275,7 @@ export const properties: Property[] = [
     id: 29, title: "Patia City Apartment", type: "Apartments / Flats", price: "₹82 L", numericPrice: 8200000,
     city: "Bhubaneswar", region: "Khordha", locality: "Patia", size: "1,450 sq ft",
     bedrooms: 3, bathrooms: 2, description: "A modern apartment in Patia, close to offices and everyday conveniences.",
+    images: ["/apartment-havenwood.svg"],
   }),
   property({
     id: 30, title: "Chandrasekharpur Family Home", type: "Independent Houses", price: "₹1.18 Cr", numericPrice: 11800000,

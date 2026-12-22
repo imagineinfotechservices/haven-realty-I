@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { CSSProperties } from "react"
 import Link from "next/link"
 import {
+  ArrowLeft,
   ArrowDownUp,
   ArrowRight,
   BedDouble,
@@ -33,6 +34,7 @@ import {
   X,
 } from "lucide-react"
 import SiteFooter from "@/components/site-footer"
+import { builders, trendingBuilderPropertyIds } from "@/lib/buildersData"
 import {
   getCanonicalCitySearch,
   getPostalCodeLocation,
@@ -133,6 +135,19 @@ const popularLocations: LocationSuggestion[] = [
   { label: "760010", detail: "Ankuli, Berhampur", searchTerm: "760010", kind: "PIN code" },
   { label: "751024", detail: "Patia, Bhubaneswar", searchTerm: "751024", kind: "PIN code" },
 ]
+
+const trendingBuilderApartments = trendingBuilderPropertyIds.flatMap((propertyId) => {
+  const property = properties.find((item) => item.id === propertyId)
+  const builder = builders.find((item) => item.propertyIds.includes(propertyId))
+  return property && builder ? [{ property, builder }] : []
+})
+
+const heroSlides = [
+  { image: "/hero-apartments.svg", label: "City living" },
+  { image: "/apartment-aster.svg", label: "Thoughtful homes" },
+  { image: "/apartment-northline.svg", label: "Coastal residences" },
+  { image: "/apartment-olive-grove.svg", label: "Green neighborhoods" },
+]
 const categories = ["All properties", ...PROPERTY_TYPES]
 const marketTypeLabels: Record<(typeof PROPERTY_TYPES)[number], { title: string; subtitle: string }> = {
   "Residential Plots": {
@@ -231,6 +246,10 @@ function PropertyCard({
 }
 
 export default function EstateMarketplace() {
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0)
+  const trendingApartmentsRef = useRef<HTMLDivElement>(null)
+  const [activeTrendingSlide, setActiveTrendingSlide] = useState(0)
+  const [trendingSlideCount, setTrendingSlideCount] = useState(1)
   const [mode, setMode] = useState<"All" | "Buy" | "Rent">("All")
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("All properties")
@@ -271,6 +290,61 @@ export default function EstateMarketplace() {
   const hasMoreInsightLocations = marketTypeSuggestions.some(
     ({ locations }) => locations.length > visibleInsightLocations,
   )
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveHeroSlide((slide) => (slide + 1) % heroSlides.length)
+    }, 6500)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const moveTrendingApartments = (direction: -1 | 1) => {
+    const slider = trendingApartmentsRef.current
+    if (!slider) return
+    const nextSlide = (activeTrendingSlide + direction + trendingSlideCount) % trendingSlideCount
+    const maxScroll = slider.scrollWidth - slider.clientWidth
+    const target = trendingSlideCount > 1
+      ? (maxScroll * nextSlide) / (trendingSlideCount - 1)
+      : 0
+    slider.scrollTo({ left: target, behavior: "smooth" })
+    setActiveTrendingSlide(nextSlide)
+  }
+
+  useEffect(() => {
+    const slider = trendingApartmentsRef.current
+    if (!slider) return
+
+    const updateSlideCount = () => {
+      const maxScroll = slider.scrollWidth - slider.clientWidth
+      const count = maxScroll > 1
+        ? Math.ceil(maxScroll / slider.clientWidth) + 1
+        : 1
+      setTrendingSlideCount(count)
+      setActiveTrendingSlide((slide) => Math.min(slide, count - 1))
+    }
+
+    updateSlideCount()
+    const observer = new ResizeObserver(updateSlideCount)
+    observer.observe(slider)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (trendingSlideCount < 2) return
+    const timer = window.setInterval(() => {
+      setActiveTrendingSlide((slide) => {
+        const nextSlide = (slide + 1) % trendingSlideCount
+        const slider = trendingApartmentsRef.current
+        if (slider) {
+          const maxScroll = slider.scrollWidth - slider.clientWidth
+          const target = (maxScroll * nextSlide) / (trendingSlideCount - 1)
+          slider.scrollTo({ left: target, behavior: "smooth" })
+        }
+        return nextSlide
+      })
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [trendingSlideCount])
 
   useEffect(() => {
     const savedLocation = window.localStorage.getItem("haven-location")
@@ -802,6 +876,10 @@ export default function EstateMarketplace() {
               )}
             </button>
 
+            <a href="#builders" onClick={() => { setMobileMenu(false); setOpenNavMenu(null) }}>
+              Builders
+            </a>
+
             <div
               className={`nav-dropdown ${openNavMenu === "owners" ? "menu-open" : ""}`}
               onMouseEnter={() => setOpenNavMenu("owners")}
@@ -891,7 +969,12 @@ export default function EstateMarketplace() {
         </div>
       </header>
 
-      <section className="hero">
+      <section
+        className="hero"
+        style={{
+          backgroundImage: `linear-gradient(90deg,rgba(24,43,33,.72),rgba(25,46,36,.38) 54%,rgba(25,43,34,.47)),url('${heroSlides[activeHeroSlide].image}')`,
+        }}
+      >
         <div className="hero-copy">
           <span className="eyebrow">
             <Sparkles size={13} />
@@ -1016,6 +1099,36 @@ export default function EstateMarketplace() {
           <span className="note-dot" />
           A better way to find your next chapter
         </div>
+        <div className="hero-slider-controls" aria-label="Hero image slider">
+          <button
+            type="button"
+            className="hero-slide-arrow"
+            aria-label="Previous hero image"
+            onClick={() => setActiveHeroSlide((slide) => (slide - 1 + heroSlides.length) % heroSlides.length)}
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <div className="hero-slide-dots" role="group" aria-label="Choose a hero image">
+            {heroSlides.map((slide, index) => (
+              <button
+                key={slide.image}
+                type="button"
+                className={`hero-slide-dot ${activeHeroSlide === index ? "is-active" : ""}`}
+                aria-label={`Show ${slide.label}`}
+                aria-current={activeHeroSlide === index ? "true" : undefined}
+                onClick={() => setActiveHeroSlide(index)}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="hero-slide-arrow"
+            aria-label="Next hero image"
+            onClick={() => setActiveHeroSlide((slide) => (slide + 1) % heroSlides.length)}
+          >
+            <ArrowRight size={16} />
+          </button>
+        </div>
       </section>
 
       <section className="market-insights" aria-label={`${marketInsights.location} property market catalog`}>
@@ -1096,6 +1209,121 @@ export default function EstateMarketplace() {
             </button>
           )}
         </section>
+      </section>
+
+      <section className="trending-apartments-section" aria-labelledby="trending-apartments-title">
+        <div className="builders-heading">
+          <div>
+            <span className="section-kicker">A FRESH TAKE ON CITY LIVING</span>
+            <h2 id="trending-apartments-title">Trending builder apartments</h2>
+            <p>Explore standout homes from the builders shaping their neighborhoods.</p>
+          </div>
+          <div className="trending-slider-actions">
+            <button type="button" onClick={() => moveTrendingApartments(-1)} aria-label="Previous trending apartments">
+              <ArrowLeft size={16} />
+            </button>
+            <button type="button" onClick={() => moveTrendingApartments(1)} aria-label="Next trending apartments">
+              <ArrowRight size={16} />
+            </button>
+            <a className="trending-view-all" href="#builders">Meet our builders <ArrowRight size={15} /></a>
+          </div>
+        </div>
+
+        <div
+          className="trending-apartment-grid"
+          ref={trendingApartmentsRef}
+          onScroll={(event) => {
+            const slider = event.currentTarget
+            const maxScroll = slider.scrollWidth - slider.clientWidth
+            const slide = maxScroll > 1
+              ? Math.round((slider.scrollLeft / maxScroll) * (trendingSlideCount - 1))
+              : 0
+            setActiveTrendingSlide(slide)
+          }}
+        >
+          {trendingBuilderApartments.map(({ property, builder }) => (
+            <Link
+              key={property.id}
+              href={`/properties/${property.id}`}
+              className="property-card trend-apartment-card"
+            >
+              <span className="photo-button">
+                <img src={property.imagePath} alt={`${property.title} apartment building`} />
+                <span className="photo-badge">TRENDING</span>
+              </span>
+              <span className="card-info">
+                <span className="trend-builder-label">
+                  <img src={builder.logo} alt="" />
+                  <span>{builder.name}</span>
+                </span>
+                <span className="card-title-line">
+                  <strong>{property.title}</strong>
+                  <span className="card-type">{property.bedrooms} BHK</span>
+                </span>
+                <span className="property-location">
+                  <MapPin size={13} /> {property.locality}, {property.city}
+                </span>
+                <span className="card-bottom">
+                  <span className="property-specs"><span><BedDouble size={13} /> {property.bedrooms} beds</span></span>
+                  <strong>{property.price}</strong>
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+        <div className="trending-slide-dots" role="group" aria-label="Choose trending apartment slide">
+          {Array.from({ length: trendingSlideCount }, (_, index) => (
+            <button
+              key={index}
+              type="button"
+              className={`trending-slide-dot ${activeTrendingSlide === index ? "is-active" : ""}`}
+              aria-label={`Show trending apartment slide ${index + 1}`}
+              aria-current={activeTrendingSlide === index ? "true" : undefined}
+              onClick={() => {
+                const slider = trendingApartmentsRef.current
+                if (slider) {
+                  const maxScroll = slider.scrollWidth - slider.clientWidth
+                  const target = trendingSlideCount > 1
+                    ? (maxScroll * index) / (trendingSlideCount - 1)
+                    : 0
+                  slider.scrollTo({ left: target, behavior: "smooth" })
+                }
+                setActiveTrendingSlide(index)
+              }}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section id="builders" className="builders-section" aria-labelledby="builders-title">
+        <div className="builders-heading">
+          <div>
+            <span className="section-kicker">MEET THE PEOPLE BEHIND THE PLACES</span>
+            <h2 id="builders-title">Builder companies</h2>
+            <p>Explore trusted teams and the homes they’ve brought to life.</p>
+          </div>
+          <span className="builders-total">{builders.length} featured builders</span>
+        </div>
+
+        <div className="builders-grid">
+          {builders.map((builder) => (
+            <Link key={builder.id} href={`/builders/${builder.id}`} className="builder-card">
+              <div className="builder-card-top">
+                <span className="builder-logo-frame">
+                  <img src={builder.logo} alt={`${builder.name} logo`} />
+                </span>
+                <span className="builder-card-arrow" aria-hidden="true"><ArrowRight size={17} /></span>
+              </div>
+              <h3>{builder.name}</h3>
+              <span className="builder-location"><MapPin size={13} /> {builder.location}</span>
+              <p>{builder.description}</p>
+              <span className="builder-property-count">
+                {builder.propertyIds.length} {builder.propertyIds.length === 1 ? "property" : "properties"}
+                <span>View company <ArrowRight size={13} /></span>
+              </span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section id="listings" className="listings-section" aria-label="Property listings">
